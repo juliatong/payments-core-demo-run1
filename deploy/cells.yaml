@@ -1,0 +1,19 @@
+# Cells are the rollout and rollback unit. Each cell is an isolated copy of the
+# stack serving its own share of customers.
+#
+# For each capability (slice), a cell sends traffic to either:
+#   legacy  - the legacy core program
+#   service - the new service under services/
+# The gateway reads this at runtime, so switching a cell needs no deployment.
+cells:
+  cell-1:
+    customers: 5%
+    transfer-check: legacy
+  cell-2:
+    customers: 95%
+    transfer-check: legacy
+
+slices:
+  transfer-check:
+    legacy: core:TRFCHK
+    service: svc:transfer-check
