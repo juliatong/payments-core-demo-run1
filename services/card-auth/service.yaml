@@ -1,0 +1,6 @@
+name: card-auth
+owner: cards
+description: Authorises card payments at merchants. Separate from transfers.
+reads: []
+calls:
+  - external: card-network

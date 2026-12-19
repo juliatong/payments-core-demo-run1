@@ -1,0 +1,15 @@
+name: legacy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  fixtures:
+    name: TRFCHK golden master
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build legacy core and run fixtures
+        run: legacy/scripts/run-fixtures.sh

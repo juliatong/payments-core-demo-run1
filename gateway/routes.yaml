@@ -1,0 +1,21 @@
+# Channel endpoints and the backend each one calls.
+# core:<PROGRAM> = legacy core program, svc:<name> = service under services/
+routes:
+  - path: /mobile/v2/transfers
+    channel: MOB
+    backend: core:TRFCHK
+  - path: /ibanking/v1/transfers
+    channel: IBK
+    backend: core:TRFCHK
+  - path: /wallet/v1/p2p/send
+    channel: WAL
+    backend: core:TRFCHK
+  - path: /mobile/v2/statements
+    channel: MOB
+    backend: svc:statements
+  - path: /ibanking/v1/statements
+    channel: IBK
+    backend: svc:statements
+  - path: /cards/v1/authorise
+    channel: CRD
+    backend: svc:card-auth
