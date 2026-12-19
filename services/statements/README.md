@@ -11,6 +11,7 @@ Reads the nightly summary file written by the legacy batch program `STMTGEN`.
 | CI | `.github/workflows/statements.yml` |
 | Config | `STMT_SUMMARY_FILE` (required), `PORT` (default 8080) |
 | Live in | every cell, see `deploy/cells.yaml` |
+| Support hours | 24x7 |
 
 ## API
 - `GET /statements/{account}`: the account's summary as JSON, or 404.
