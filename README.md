@@ -28,3 +28,5 @@ docker run --rm -v "$PWD:/w" payments-core/legacy:local TRFCHK /w/in.dat /w/out.
 ```
 
 Record layouts are in `legacy/copybooks/` (`TRFREQ` in, `TRFRSP` out).
+
+Owner: payments-core.
