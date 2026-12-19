@@ -10,11 +10,17 @@ Core transfer processing for all customer channels.
 |---|---|
 | `legacy/` | Core batch programs (COBOL). `TRFCHK` is the transfer check; `STMTGEN` builds statement summaries. |
 | `legacy/fixtures/` | Golden-master inputs and the legacy outputs recorded from them. |
-| `gateway/routes.yaml` | Which channel endpoint calls which backend. |
-| `services/` | Services beside the legacy core, including new services that take over legacy slices. |
-| `deploy/cells.yaml` | The cells, and per cell whether each slice runs on legacy or the new service. |
+| `gateway/` | API gateway. `routes.yaml` says which channel endpoint calls which backend. |
+| `services/` | Modern services. `statements` is live in every cell. |
+| `deploy/` | The cells (`cells.yaml`) and a local copy of the platform (`docker-compose.yml`). |
 
-## Run the legacy transfer check
+## Run it
+
+```sh
+deploy/scripts/smoke.sh                   # whole platform: gateway, legacy core, statements
+```
+
+### Legacy transfer check on its own
 
 ```sh
 legacy/scripts/run-fixtures.sh            # build, run every fixture, compare with expected

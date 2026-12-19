@@ -1,20 +1,20 @@
 # Channel endpoints and the backend each one calls.
 # core:<PROGRAM> = legacy core program, svc:<name> = service under services/
-# slice:<name>   = resolved per cell from deploy/cells.yaml (legacy or service)
+# A path ending in /* forwards everything after the prefix to the backend.
 routes:
   - path: /mobile/v2/transfers
     channel: MOB
-    backend: slice:transfer-check
+    backend: core:TRFCHK
   - path: /ibanking/v1/transfers
     channel: IBK
-    backend: slice:transfer-check
+    backend: core:TRFCHK
   - path: /wallet/v1/p2p/send
     channel: WAL
-    backend: slice:transfer-check
-  - path: /mobile/v2/statements
+    backend: core:TRFCHK
+  - path: /mobile/v2/statements/*
     channel: MOB
     backend: svc:statements
-  - path: /ibanking/v1/statements
+  - path: /ibanking/v1/statements/*
     channel: IBK
     backend: svc:statements
   - path: /cards/v1/authorise

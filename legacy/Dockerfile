@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends gnucobol3 \
+ && apt-get install -y --no-install-recommends gnucobol3 python3 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /core
@@ -12,5 +12,7 @@ RUN mkdir -p bin \
  && cobc -x -I copybooks -o bin/STMTGEN src/STMTGEN.cbl
 
 # Usage: docker run IMAGE TRFCHK <input file> <output file>
-COPY scripts/run-program.sh /core/run-program.sh
+#        docker run IMAGE SERVE
+COPY scripts/run-program.sh scripts/serve.py /core/
+EXPOSE 8080
 ENTRYPOINT ["/core/run-program.sh"]

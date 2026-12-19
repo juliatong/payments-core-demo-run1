@@ -1,0 +1,17 @@
+name: statements
+
+on:
+  push:
+    branches: [main]
+    paths: ["services/statements/**"]
+  pull_request:
+    paths: ["services/statements/**"]
+
+jobs:
+  build:
+    name: statements build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (runs unit tests)
+        run: docker build -t payments-core/statements:${{ github.sha }} services/statements

@@ -1,0 +1,26 @@
+# One cell of the payments platform, as it runs today.
+#   docker compose -f deploy/docker-compose.yml up --build
+name: payments-platform
+
+services:
+  legacy:
+    build: ../legacy
+    command: ["SERVE"]
+
+  statements:
+    build: ../services/statements
+    environment:
+      STMT_SUMMARY_FILE: /data/stmt-summary-2026-11-03.dat
+    volumes:
+      - ./data:/data:ro
+
+  gateway:
+    build: ../gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      BACKEND_CORE_TRFCHK: http://legacy:8080/trfchk
+      BACKEND_SVC_STATEMENTS: http://statements:8080/statements
+    depends_on:
+      - legacy
+      - statements

@@ -1,6 +1,0 @@
-name: statements
-owner: payments-core
-description: Serves account statements to mobile and internet banking.
-reads:
-  - batch: STMTGEN       # nightly summary file from the legacy core
-calls: []
