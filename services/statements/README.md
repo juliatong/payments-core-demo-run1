@@ -6,7 +6,7 @@ Reads the nightly summary file written by the legacy batch program `STMTGEN`.
 | | |
 |---|---|
 | Owner | payments-core |
-| On call | |
+| On call | #payments-core-oncall |
 | Runtime | Java 21, no framework (`com.sun.net.httpserver`) |
 | Build | `docker build services/statements` (runs the unit tests) |
 | CI | `.github/workflows/statements.yml` |
