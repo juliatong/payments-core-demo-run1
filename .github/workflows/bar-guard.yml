@@ -1,0 +1,26 @@
+name: bar-guard
+
+# Runs the default branch's copy of this check, so a pull request cannot change it.
+# It reads only the list of changed files; it never checks out the PR's code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  unchanged:
+    name: bar files unchanged
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if the pull request changes the bar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' \
+            | python3 .github/scripts/check_bar_files.py

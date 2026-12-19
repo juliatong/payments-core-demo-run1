@@ -1,0 +1,21 @@
+name: change-record
+
+# Runs the default branch's copy of this check, so a pull request cannot change it.
+# It reads only the PR description; it never checks out the PR's code.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  complete:
+    name: change record complete
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every section of the change record
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 .github/scripts/check_change_record.py

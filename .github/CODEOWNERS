@@ -1,0 +1,4 @@
+# The bank's bar and the legacy core: changes need a code owner's review.
+/.github/                          @juliatong
+/legacy/                           @juliatong
+/docs/modernisation-standard.md    @juliatong
