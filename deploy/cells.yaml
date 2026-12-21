@@ -3,12 +3,23 @@
 # cell and passes it on in the X-Cell header.
 #
 # services: which version of each service is live in the cell.
+# slices:   for each migrated capability, whether the cell is served by the legacy
+#           core program or the new service: legacy | service. The gateway reads
+#           this file on every request, so moving a cell either way needs no
+#           deployment. A cell or slice missing here, or any other value, is
+#           served by legacy.
 cells:
   cell-1:
     customers: 5%
     services:
       statements: 1.4.2
+      transfer-check: 1.0.0
+    slices:
+      transfer-check: legacy
   cell-2:
     customers: 95%
     services:
       statements: 1.4.2
+      transfer-check: 1.0.0
+    slices:
+      transfer-check: legacy
