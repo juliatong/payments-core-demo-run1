@@ -1,0 +1,41 @@
+name: transfer-check
+
+on:
+  push:
+    branches: [main]
+    paths: ["services/transfer-check/**", "gateway/**", "deploy/**", "legacy/**", ".github/workflows/transfer-check.yml"]
+  pull_request:
+    paths: ["services/transfer-check/**", "gateway/**", "deploy/**", "legacy/**", ".github/workflows/transfer-check.yml"]
+
+jobs:
+  golden-master:
+    name: transfer-check tests and golden master
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Unit tests and golden-master comparison
+        working-directory: services/transfer-check
+        run: mvn -B verify
+      - name: Comparison report
+        if: always()
+        run: cat services/transfer-check/target/parity-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: golden-master-report
+          path: |
+            services/transfer-check/target/parity-report.md
+            services/transfer-check/target/surefire-reports/
+
+  parity:
+    name: legacy vs service through the gateway
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare legacy TRFCHK and the service on generated requests
+        run: deploy/scripts/parity.sh 100000

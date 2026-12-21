@@ -11,14 +11,20 @@ Core transfer processing for all customer channels.
 | `legacy/` | Core batch programs (COBOL). `TRFCHK` is the transfer check; `STMTGEN` builds statement summaries. |
 | `legacy/fixtures/` | Golden-master inputs and the legacy outputs recorded from them. |
 | `gateway/` | API gateway. `routes.yaml` says which channel endpoint calls which backend. |
-| `services/` | Modern services. `statements` is live in every cell. |
-| `deploy/` | The cells (`cells.yaml`) and a local copy of the platform (`docker-compose.yml`). |
+| `services/` | Modern services. `statements` is live in every cell. `transfer-check` replaces `TRFCHK`; each cell chooses which one it uses. |
+| `deploy/` | The cells (`cells.yaml`, including the per-cell routing control) and a local copy of the platform (`docker-compose.yml`). |
 
 ## Run it
 
 ```sh
-deploy/scripts/smoke.sh                   # whole platform: gateway, legacy core, statements
+deploy/scripts/smoke.sh                   # whole platform: gateway, legacy core, statements, transfer-check
+deploy/scripts/parity.sh                  # legacy TRFCHK vs transfer-check on generated requests
 ```
+
+### Move a cell's transfer check
+
+In `deploy/cells.yaml`, set the cell's `slices: transfer-check:` to `service` (or back to
+`legacy`). The gateway reads the file on every request, so no deployment is needed.
 
 ### Legacy transfer check on its own
 

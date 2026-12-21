@@ -1,6 +1,10 @@
 """API gateway: matches a channel endpoint in routes.yaml and forwards the
 request to its backend. Backend base URLs come from the environment:
 core:TRFCHK -> BACKEND_CORE_TRFCHK, svc:statements -> BACKEND_SVC_STATEMENTS.
+
+A slice:<name> backend is resolved per request from the cell in X-Cell and the
+cells file (CELLS_FILE), which is read on every request so a cell can be moved
+between legacy and service without a deployment.
 """
 import os
 import urllib.error
@@ -10,12 +14,40 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import yaml
 
 ROUTES_FILE = os.environ.get("ROUTES_FILE", "/app/routes.yaml")
+CELLS_FILE = os.environ.get("CELLS_FILE", "/config/cells.yaml")
 PASS_HEADERS = ("Content-Type", "X-Cell")
 
 
 def load_routes():
     with open(ROUTES_FILE) as f:
-        return yaml.safe_load(f)["routes"]
+        config = yaml.safe_load(f)
+    return config["routes"], config.get("slices", {})
+
+
+def slice_target(name, cell):
+    """'service' if the cell is set to the new service for this slice, else 'legacy'.
+
+    Anything unexpected (no cell, unknown cell, unreadable file, unknown value)
+    falls back to legacy, which is what every cell ran before the slice existed.
+    """
+    try:
+        with open(CELLS_FILE) as f:
+            cells = yaml.safe_load(f)["cells"]
+        target = cells[cell]["slices"][name]
+    except (OSError, yaml.YAMLError, KeyError, TypeError) as err:
+        print(f"gateway: slice {name} cell={cell}: {err.__class__.__name__}, using legacy", flush=True)
+        return "legacy"
+    if target not in ("legacy", "service"):
+        print(f"gateway: slice {name} cell={cell}: unknown setting {target!r}, using legacy", flush=True)
+        return "legacy"
+    return target
+
+
+def resolve(slices, backend, cell):
+    if not backend.startswith("slice:"):
+        return backend
+    name = backend[len("slice:"):]
+    return slices[name][slice_target(name, cell)]
 
 
 def match(routes, path):
@@ -37,7 +69,7 @@ def backend_url(backend):
 
 
 class Gateway(BaseHTTPRequestHandler):
-    routes = load_routes()
+    routes, slices = load_routes()
 
     def _forward(self):
         if self.path == "/health":
@@ -45,9 +77,10 @@ class Gateway(BaseHTTPRequestHandler):
         route, remainder = match(self.routes, self.path)
         if route is None:
             return self._reply(404, b"no route\n", {"Content-Type": "text/plain"})
-        base = backend_url(route["backend"])
+        backend = resolve(self.slices, route["backend"], self.headers.get("X-Cell"))
+        base = backend_url(backend)
         if not base:
-            msg = f"backend {route['backend']} is not available here\n".encode()
+            msg = f"backend {backend} is not available here\n".encode()
             return self._reply(502, msg, {"Content-Type": "text/plain"})
 
         length = int(self.headers.get("Content-Length", 0))

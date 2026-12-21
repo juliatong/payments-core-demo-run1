@@ -1,5 +1,7 @@
 # One cell of the payments platform, as it runs today.
 #   docker compose -f deploy/docker-compose.yml up --build
+# The gateway reads cells.yaml from CONFIG_DIR (default: this directory) on every
+# request; point CONFIG_DIR at a copy to try routing changes without editing this one.
 name: payments-platform
 
 services:
@@ -14,6 +16,11 @@ services:
     volumes:
       - ./data:/data:ro
 
+  transfer-check:
+    build:
+      context: ..
+      dockerfile: services/transfer-check/Dockerfile
+
   gateway:
     build: ../gateway
     ports:
@@ -21,6 +28,11 @@ services:
     environment:
       BACKEND_CORE_TRFCHK: http://legacy:8080/trfchk
       BACKEND_SVC_STATEMENTS: http://statements:8080/statements
+      BACKEND_SVC_TRANSFER_CHECK: http://transfer-check:8080/trfchk
+      CELLS_FILE: /config/cells.yaml
+    volumes:
+      - ${CONFIG_DIR:-.}:/config:ro
     depends_on:
       - legacy
       - statements
+      - transfer-check
