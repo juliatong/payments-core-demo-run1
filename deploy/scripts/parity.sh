@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sends the same generated transfer requests through the gateway to a cell on legacy
 # TRFCHK and a cell on the transfer-check service, and compares the replies.
+# Every rule TRFCHK does not have is switched off, so the replies must be identical.
 #   parity.sh [records] [seed]
 # Writes a report to stdout and, in GitHub Actions, to the job summary.
 set -euo pipefail
@@ -13,9 +14,11 @@ port="${GATEWAY_PORT:-8080}"
 export CONFIG_DIR
 CONFIG_DIR="$(mktemp -d)"
 work="$(mktemp -d)"
-cp cells.yaml "$CONFIG_DIR/cells.yaml"
+cp cells.yaml transfer-check-rules.properties "$CONFIG_DIR/"
 set_slice "$CONFIG_DIR/cells.yaml" cell-1 transfer-check service
 set_slice "$CONFIG_DIR/cells.yaml" cell-2 transfer-check legacy
+set_rule "$CONFIG_DIR/transfer-check-rules.properties" cell-1 new-payee-cooling off
+set_rule "$CONFIG_DIR/transfer-check-rules.properties" cell-2 new-payee-cooling off
 chmod -R a+rX "$CONFIG_DIR"
 trap '$compose down -v >/dev/null 2>&1; rm -rf "$CONFIG_DIR" "$work"' EXIT
 

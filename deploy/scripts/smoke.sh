@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Brings the platform up and checks each live route through the gateway.
-# Then moves cell-1's transfer check to the new service and back again, without
-# restarting anything, to show the per-cell routing control and its rollback work.
+# Then moves cell-1's transfer check to the new service, switches the
+# NEW_PAYEE_COOLING rule on and off there, and moves the cell back to legacy, all
+# without restarting anything, to show the routing control, the rule switch and
+# their rollback work.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=deploy/scripts/cells.sh
@@ -10,7 +12,7 @@ compose="docker compose -f docker-compose.yml"
 port="${GATEWAY_PORT:-8080}"
 export CONFIG_DIR
 CONFIG_DIR="$(mktemp -d)"
-cp cells.yaml "$CONFIG_DIR/cells.yaml"
+cp cells.yaml transfer-check-rules.properties "$CONFIG_DIR/"
 chmod -R a+rX "$CONFIG_DIR"
 trap '$compose down -v >/dev/null 2>&1; rm -rf "$CONFIG_DIR"' EXIT
 
@@ -36,10 +38,12 @@ check() {  # name, cell, expected served-by, expected body substring, curl args.
 }
 
 inputs=../legacy/fixtures/input/sample-2026-11.dat
-expected="$(cat ../legacy/fixtures/expected/sample-2026-11.out)"
-transfers() {  # cell, expected served-by
+golden="$(cat ../legacy/fixtures/expected/sample-2026-11.out)"
+cooling="$(cat ../services/transfer-check/src/test/resources/new-payee-cooling/sample-2026-11.out)"
+transfers() {  # cell, expected served-by, [expected body]
+  local want="${3:-$golden}"
   for path in /mobile/v2/transfers /ibanking/v1/transfers /wallet/v1/p2p/send; do
-    check "POST $path" "$1" "$2" "$expected" -X POST --data-binary "@$inputs" "localhost:$port$path"
+    check "POST $path" "$1" "$2" "$want" -X POST --data-binary "@$inputs" "localhost:$port$path"
   done
 }
 
@@ -52,6 +56,15 @@ echo "-- cell-1 moved to the service (no restart)"
 set_slice "$CONFIG_DIR/cells.yaml" cell-1 transfer-check service
 transfers cell-1 transfer-check
 transfers cell-2 legacy
+
+echo "-- NEW_PAYEE_COOLING switched on in cell-1 (no restart)"
+set_rule "$CONFIG_DIR/transfer-check-rules.properties" cell-1 new-payee-cooling on
+transfers cell-1 transfer-check "$cooling"
+transfers cell-2 legacy
+
+echo "-- NEW_PAYEE_COOLING switched off in cell-1 (no restart)"
+set_rule "$CONFIG_DIR/transfer-check-rules.properties" cell-1 new-payee-cooling off
+transfers cell-1 transfer-check
 
 echo "-- rollback: cell-1 back to legacy (no restart)"
 set_slice "$CONFIG_DIR/cells.yaml" cell-1 transfer-check legacy

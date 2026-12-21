@@ -26,6 +26,12 @@ deploy/scripts/parity.sh                  # legacy TRFCHK vs transfer-check on g
 In `deploy/cells.yaml`, set the cell's `slices: transfer-check:` to `service` (or back to
 `legacy`). The gateway reads the file on every request, so no deployment is needed.
 
+### Switch a transfer-check rule
+
+In `deploy/transfer-check-rules.properties`, set `<cell>.<rule>` to `on` or `off`. The
+transfer-check service reads the file on every request, so no deployment is needed. A rule
+only applies in cells whose transfer check is on the service.
+
 ### Legacy transfer check on its own
 
 ```sh
