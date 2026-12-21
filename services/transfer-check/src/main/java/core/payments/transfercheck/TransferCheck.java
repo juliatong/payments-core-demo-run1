@@ -7,6 +7,10 @@ import java.math.RoundingMode;
  * The transfer check, as legacy TRFCHK does it: validate, price, then check funds
  * and the daily limit. Every COMPUTE in TRFCHK has no ROUNDED and no ON SIZE ERROR,
  * so each result keeps only the decimals and integer digits its field has.
+ *
+ * One rule TRFCHK does not have, off unless switched on (PAY-4):
+ * NEW_PAYEE_COOLING holds a transfer that would be approved when it is the first
+ * to a payee added less than 24 hours ago and is above SGD 2,000.
  */
 public final class TransferCheck {
 
@@ -19,7 +23,15 @@ public final class TransferCheck {
     private static final BigDecimal FEE_RATE_WALLET = new BigDecimal("0.0150");
     private static final BigDecimal FEE_RATE_OTHER = new BigDecimal("0.0100");
 
+    static final int COOLING_HOURS = 24;
+    static final BigDecimal COOLING_THRESHOLD_SGD = new BigDecimal("2000.00");
+
+    /** The check exactly as TRFCHK does it, with every new rule off. */
     public TransferResponse check(TransferRequest req) {
+        return check(req, false);
+    }
+
+    public TransferResponse check(TransferRequest req, boolean newPayeeCooling) {
         String invalid = validate(req);
         if (invalid != null) {
             return new TransferResponse(req.txnId(), "DECLINED", invalid, BigDecimal.ZERO, BigDecimal.ZERO);
@@ -40,11 +52,21 @@ public final class TransferCheck {
         } else if (projUsed.compareTo(req.dailyLimit()) > 0) {
             decision = "DECLINED";
             reason = "DAILY_LIMIT";
+        } else if (newPayeeCooling && isFirstLargeTransferToNewPayee(req, base)) {
+            decision = "HELD";
+            reason = "NEW_PAYEE_COOLING";
         } else {
             decision = "APPROVED";
             reason = "OK";
         }
         return new TransferResponse(req.txnId(), decision, reason, fee, total);
+    }
+
+    /** The amount is compared in SGD, before the FX fee. */
+    private static boolean isFirstLargeTransferToNewPayee(TransferRequest req, BigDecimal baseSgd) {
+        return req.payeeTxnCount() == 0
+                && req.payeeAgeHours() < COOLING_HOURS
+                && baseSgd.compareTo(COOLING_THRESHOLD_SGD) > 0;
     }
 
     private static String validate(TransferRequest req) {

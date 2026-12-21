@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,13 +14,16 @@ import java.util.List;
  * Transfer-check service, replacing legacy TRFCHK.
  * POST /trfchk with TRFREQ records (one per line) returns one TRFRSP record per line.
  * GET /health returns ok.
- * Config: PORT (default 8080).
+ * Config: PORT (default 8080); RULES_FILE (default /config/transfer-check-rules.properties),
+ * the per-cell rule switches, read on every request. The cell comes from X-Cell.
  */
 public final class Main {
 
     public static void main(String[] args) throws IOException {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         var check = new TransferCheck();
+        var rules = new RuleSwitches(Path.of(
+                System.getenv().getOrDefault("RULES_FILE", "/config/transfer-check-rules.properties")));
 
         var server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/health", ex -> reply(ex, 200, "ok\n"));
@@ -36,9 +40,10 @@ public final class Main {
                 reply(ex, 400, e.getMessage() + "\n");
                 return;
             }
+            boolean newPayeeCooling = rules.isOn(RuleSwitches.NEW_PAYEE_COOLING, ex.getRequestHeaders().getFirst("X-Cell"));
             var out = new StringBuilder();
             for (var req : requests) {
-                out.append(check.check(req).format()).append('\n');
+                out.append(check.check(req, newPayeeCooling).format()).append('\n');
             }
             reply(ex, 200, out.toString());
         });
